@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart';
+import 'package:my_app/core/network/api_client.dart';
 import 'package:my_app/modal/upload_responses/upload_attachment.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -110,9 +110,9 @@ class MediaFileHelper {
     required String url,
     required UploadAttachment media,
   }) async {
-    final response = await http.get(Uri.parse(url));
+    final response = await ApiClient().getBytes(url);
 
-    if (response.statusCode != 200) {
+    if (response.statusCode != 200 || response.data == null) {
       throw Exception(
         'MediaFileHelper: failed to download media (HTTP ${response.statusCode})',
       );
@@ -136,7 +136,7 @@ class MediaFileHelper {
 
     // Skip writing if the file already exists (idempotent).
     if (!await file.exists()) {
-      await file.writeAsBytes(response.bodyBytes);
+      await file.writeAsBytes(response.data!);
     }
 
     return file.path;

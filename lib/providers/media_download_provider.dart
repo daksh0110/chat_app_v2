@@ -1,7 +1,7 @@
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -74,14 +74,13 @@ class MediaDownloadNotifier extends Notifier<Map<int, DownloadState>> {
         }
       }
 
-      final client = http.Client();
-      final request = http.Request('GET', Uri.parse(downloadUrl!));
-      final response = await client.send(request);
+      final apiClient = ApiClient();
+      final response = await apiClient.getStream(downloadUrl!);
 
-      if (response.statusCode != 200) {
+      if (response.statusCode != 200 || response.data == null) {
         if (response.statusCode == 403) {
           // Token expired or URL expired, request a fresh one
-          final uploadService = UploadService(ApiClient());
+          final uploadService = UploadService(apiClient);
           final res = await uploadService.getDownloadUrl(key);
           if (res.success && res.data != null) {
             downloadUrl = res.data;
@@ -89,9 +88,8 @@ class MediaDownloadNotifier extends Notifier<Map<int, DownloadState>> {
                 .filter((f) => f.id.equals(mediaId))
                 .update((o) => o(url: Value(downloadUrl)));
 
-            final retryRequest = http.Request('GET', Uri.parse(downloadUrl!));
-            final retryResponse = await client.send(retryRequest);
-            if (retryResponse.statusCode == 200) {
+            final retryResponse = await apiClient.getStream(downloadUrl!);
+            if (retryResponse.statusCode == 200 && retryResponse.data != null) {
               await _saveResponseToFile(retryResponse, media);
               return;
             }
@@ -113,12 +111,13 @@ class MediaDownloadNotifier extends Notifier<Map<int, DownloadState>> {
   }
 
   Future<void> _saveResponseToFile(
-    http.StreamedResponse response,
+    Response<ResponseBody> response,
     MediaTableData media,
   ) async {
     final mediaId = media.id;
     final db = ref.read(databaseProvider);
-    final totalBytes = response.contentLength ?? 0;
+    final contentLengthHeader = response.headers.value(Headers.contentLengthHeader);
+    final totalBytes = int.tryParse(contentLengthHeader ?? '') ?? 0;
     int receivedBytes = 0;
 
     final appDir = await getApplicationDocumentsDirectory();
@@ -135,7 +134,7 @@ class MediaDownloadNotifier extends Notifier<Map<int, DownloadState>> {
     final sink = localFile.openWrite();
 
     try {
-      await response.stream
+      await response.data!.stream
           .listen(
             (chunk) {
               sink.add(chunk);
@@ -183,15 +182,15 @@ class MediaDownloadNotifier extends Notifier<Map<int, DownloadState>> {
   }
 
   Future<Uint8List> imageUrlToBytes(String imageUrl) async {
-    final response = await http.get(Uri.parse(imageUrl));
+    final response = await ApiClient().getBytes(imageUrl);
 
-    if (response.statusCode != 200) {
+    if (response.statusCode != 200 || response.data == null) {
       throw Exception(
         'Failed to download image. Status: ${response.statusCode}',
       );
     }
 
-    return response.bodyBytes;
+    return Uint8List.fromList(response.data!);
   }
 
   Future<XFile> saveImageUrlLocally(String imageUrl) async {

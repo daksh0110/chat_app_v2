@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:my_app/core/network/api_client.dart';
 import 'package:my_app/core/network/api_constant.dart';
@@ -93,18 +92,16 @@ class UploadService {
     String contentType,
   ) async {
     try {
-      final response = await http.put(
-        Uri.parse(uploadUrl),
-        headers: {'Content-Type': contentType},
-        body: fileBytes,
+      final statusCode = await apiClient.putBytes(
+        uploadUrl,
+        fileBytes,
+        contentType: contentType,
       );
 
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw Exception(
-          'Signed upload failed: ${response.statusCode} ${response.reasonPhrase}',
-        );
+      if (statusCode < 200 || statusCode >= 300) {
+        throw Exception('Signed upload failed: $statusCode');
       }
-      return response.statusCode;
+      return statusCode;
     } catch (e) {
       throw Exception('Upload to signed URL failed: $e');
     }

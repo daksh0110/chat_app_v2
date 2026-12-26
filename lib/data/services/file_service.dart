@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:http/http.dart' as http;
+import 'package:my_app/core/network/api_client.dart';
 import 'package:my_app/core/util/media_file_helper.dart';
 import 'package:my_app/modal/upload_responses/upload_attachment.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,13 +11,13 @@ class FileService {
     required String actorId,
     required UploadAttachment media,
   }) async {
-    var response = await http.get(Uri.parse(downloadUrl));
+    final response = await ApiClient().getBytes(downloadUrl);
 
-    if (response.statusCode != 200) {
+    if (response.statusCode != 200 || response.data == null) {
       throw Exception('Failed to download media');
     }
 
-    return _writeBytesToProfileDir(response.bodyBytes, actorId, media);
+    return _writeBytesToProfileDir(response.data!, actorId, media);
   }
 
   /// Downloads a **chat media attachment** and saves it into the permanent
