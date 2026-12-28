@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:my_app/core/database.dart';
+import 'package:my_app/core/util/logger.dart';
 import 'package:my_app/modal/user.modal.dart';
 import 'package:my_app/providers/database_provider.dart';
 import 'package:my_app/providers/tables/users_table_provider.dart';
@@ -105,6 +106,7 @@ class UserPreferenceTableProvider extends AsyncNotifier<String?> {
           ),
         );
     state = AsyncData(userId);
+    ApiLogContext.instance.setUserId(userId);
     return;
   }
 
@@ -114,6 +116,7 @@ class UserPreferenceTableProvider extends AsyncNotifier<String?> {
         .select(database.userPreferencesTable)
         .getSingleOrNull();
     if (user != null) {
+      ApiLogContext.instance.setUserId(user.userId);
       return user.userId;
     }
 
@@ -123,5 +126,6 @@ class UserPreferenceTableProvider extends AsyncNotifier<String?> {
   Future<void> clearUser() async {
     final database = ref.read(databaseProvider);
     await database.delete(database.userPreferencesTable).go();
+    ApiLogContext.instance.clearUserId();
   }
 }

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:my_app/colors/defaullt_color_sheet.dart';
 import 'package:my_app/core/app_routes.dart';
 import 'package:my_app/core/network/api_client.dart';
+import 'package:my_app/core/util/logger.dart';
 import 'package:my_app/data/navigation_menu.dart';
 import 'package:my_app/data/services/user_api_service.dart';
 import 'package:my_app/modal/chat_list_modal.dart';
@@ -44,6 +45,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       // const SettingsMain(),
       const SettingsMain(),
     ];
+    ApiLogContext.instance.setMainTab(menu[currentActive].label);
     _registerFcmToken();
   }
 
@@ -161,6 +163,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                           setState(() {
                             currentActive = index;
                           });
+                          ApiLogContext.instance.setMainTab(
+                            menu[index].label,
+                          );
                         },
                       ),
                     ),

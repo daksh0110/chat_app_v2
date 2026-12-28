@@ -20,13 +20,14 @@ class MiscellaneousNotifier extends Notifier<void> {
           .add<Map<String, dynamic>>(
             value: Map<String, dynamic>.from(data),
             process: (data) async {
-              final userId = data["user_id"];
+              final userId = data["user_id"]?.toString();
+              if (userId == null || userId.isEmpty) return;
 
-              if (userId == null) return;
+              final usersTable = ref.read(usersTableProvider.notifier);
+              final isKnownUser = await usersTable.doesUserExistInDb(userId);
+              if (!isKnownUser) return;
 
-              await ref
-                  .read(usersTableProvider.notifier)
-                  .fetchAndUpdateUserProfile(userId);
+              await usersTable.fetchAndUpdateUserProfile(userId);
             },
           );
     });

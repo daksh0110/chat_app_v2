@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:my_app/core/app_routes.dart';
 import 'package:my_app/core/network/api_client.dart';
+import 'package:my_app/core/util/logger.dart';
 import 'package:my_app/data/services/user_api_service.dart';
 import 'package:my_app/data/services/notification_service.dart';
 import 'package:my_app/modal/upload_responses/upload_attachment.dart';
@@ -51,6 +52,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           ).getMyProfile(token: token);
 
           if (profile.data != null) {
+            ApiLogContext.instance.setUserId(profile.data!.id);
             final userTableProvider = ref.read(usersTableProvider.notifier);
             await userTableProvider.updateUserProfile(
               UserModel(
@@ -114,6 +116,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     await ref
         .read(userPreferenceTableProvider.notifier)
         .setCurrentUser(profile.data!.id, token);
+    ApiLogContext.instance.setUserId(profile.data!.id);
 
     ref.read(socketProvider).connect(token);
 
@@ -125,6 +128,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
     await db.clearAllData();
     await ref.read(tokenProvider.notifier).clear();
+    ApiLogContext.instance.clearUserId();
     ref.read(socketProvider).disconnect();
 
     state = const AsyncData(AuthState.unauthenticated);
